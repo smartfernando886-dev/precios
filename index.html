@@ -480,6 +480,7 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
   window.addEventListener('offline', () => sync());
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 
+  setInterval(() => { if (!document.hidden && navigator.onLine) sync(); }, 60000);
   items = read('productos', []); loaded = true; els.add.hidden = false;
   refresh(); state(); sync();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
