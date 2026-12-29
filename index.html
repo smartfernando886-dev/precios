@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Precios de la librería</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono-192.png">
+<meta name="theme-color" content="#1f4e79">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Plan: herramienta de mostrador, una sola columna. Tinta azul para estructura, amarillo marcatextos para lo que coincide con la búsqueda. */
+:root{
+  --bg:#f5f4ef; --surface:#ffffff; --ink:#1b2a41; --muted:#5d6b7d; --line:#dcdad0;
+  --accent:#1f4e79; --accent-ink:#ffffff; --mark:#ffe066; --danger:#b3261e; --ok:#2e7d4f; --warn:#9a5b00;
+  --font:'Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12171f; --surface:#1b222d; --ink:#e8ecf2; --muted:#9aa7b8; --line:#2f3946;
+  --accent:#7fb2e5; --accent-ink:#0f1722; --mark:#6b5a00; --danger:#ff8a80; --ok:#7ccf9c; --warn:#e8b25a; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#12171f; --surface:#1b222d; --ink:#e8ecf2; --muted:#9aa7b8; --line:#2f3946;
+  --accent:#7fb2e5; --accent-ink:#0f1722; --mark:#6b5a00; --danger:#ff8a80; --ok:#7ccf9c; --warn:#e8b25a; color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.35 var(--font);-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{max-width:760px;margin:0 auto;padding:0 16px 120px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0 8px}
+.bar{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:10px}
+h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.1px}
+.status{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--warn)}
+.status.ok .dot{background:var(--ok)}
+.status.bad .dot{background:var(--danger)}
+.menu-btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;height:36px;padding:0 12px;font-size:14px;cursor:pointer}
+.search{position:relative}
+.search input{width:100%;height:56px;border-radius:14px;border:2px solid var(--line);background:var(--surface);padding:0 48px 0 16px;font-size:20px}
+.search input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.clear{position:absolute;right:6px;top:8px;width:40px;height:40px;border:0;background:transparent;font-size:24px;color:var(--muted);cursor:pointer;border-radius:10px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:thin}
+.chip{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font-size:15px;cursor:pointer;white-space:nowrap;min-height:36px}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.count{font-size:14px;color:var(--muted);margin:10px 2px 6px}
+.list{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;min-height:64px}
+.row:hover{border-color:var(--accent)}
+.info{min-width:0;flex:1}
+.name{font-weight:700;font-size:17px;overflow-wrap:anywhere}
+.meta{font-size:14px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.meta .nobrand{font-style:italic}
+.price{text-align:right;flex:none;font-variant-numeric:tabular-nums}
+.price .main{font-size:22px;font-weight:700;color:var(--accent)}
+.price .main.none{font-size:15px;color:var(--warn);font-weight:400}
+.price .box{font-size:13px;color:var(--muted);margin-top:2px}
+mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:12px;padding:22px 18px;color:var(--muted);text-align:center}
+.empty strong{color:var(--ink)}
+.more{margin:12px auto 0;display:block;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 18px;cursor:pointer}
+.fab{position:fixed;right:max(16px,calc(50% - 364px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--accent);color:var(--accent-ink);border:0;border-radius:999px;height:54px;padding:0 22px;font-weight:700;font-size:17px;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
+.overlay{position:fixed;inset:0;z-index:20;background:rgba(10,16,26,.55);display:flex;align-items:flex-end;justify-content:center}
+.overlay[hidden]{display:none}
+.sheet{background:var(--surface);width:100%;max-width:520px;max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}
+@media (min-width:600px){.overlay{align-items:center}.sheet{border-radius:18px}}
+.sheet h2{margin:0 0 12px;font-size:19px}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.field label{font-size:14px;color:var(--muted)}
+.field input{height:48px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:17px}
+.field .hint{font-size:13px;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.err{color:var(--danger);font-size:14px;min-height:20px;margin:0 0 8px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+.btn{height:48px;border-radius:10px;padding:0 18px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:700}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);flex:1}
+.btn.danger{color:var(--danger);border-color:var(--danger);margin-left:auto}
+.btn.danger.confirm{background:var(--danger);color:#fff}
+.btn[disabled]{opacity:.55;cursor:default}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;z-index:30;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;max-width:90%}
+.toast[hidden]{display:none}
+.notice{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
+</style>
+
+<div class="app">
+  <div class="top">
+    <div class="bar">
+      <h1>Precios de la librería</h1>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="status" id="status" role="status"><span class="dot"></span><span id="status-text">Cargando…</span></span>
+        <button class="menu-btn" id="menu" type="button">Ajustes</button>
+      </div>
+    </div>
+    <div class="search">
+      <input id="q" type="search" placeholder="Escribe: lapicero, marcador, tijera…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Buscar producto o marca">
+      <button class="clear" id="clear" type="button" aria-label="Borrar búsqueda" hidden>×</button>
+    </div>
+    <div class="chips" id="chips" aria-label="Categorías"></div>
+  </div>
+
+  <div class="count" id="count" aria-live="polite"></div>
+  <ul class="list" id="list"></ul>
+  <button class="more" id="more" type="button" hidden>Mostrar más</button>
+  <div id="notice"></div>
+</div>
+
+<div class="overlay" id="settings" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="set-title">
+    <h2 id="set-title">Ajustes</h2>
+    <div class="field"><label for="s-url">Enlace de Google (termina en /exec)</label><input id="s-url" type="url" autocomplete="off"></div>
+    <div class="field"><label for="s-key">Clave</label><input id="s-key" type="password" autocomplete="off"></div>
+    <div class="actions"><button class="btn primary" id="s-save" type="button">Guardar y sincronizar</button></div>
+    <div class="actions" style="margin-top:14px">
+      <button class="btn" id="imp" type="button">Cargar CSV</button>
+      <button class="btn" id="export-btn" type="button">Descargar copia</button>
+      <button class="btn" id="s-close" type="button">Cerrar</button>
+    </div>
+    <input type="file" id="file" accept=".csv,text/csv" hidden>
+  </div>
+</div>
+
+<button class="fab" id="add" type="button" hidden>+ Agregar producto</button>
+
+<div class="overlay" id="overlay" hidden>
+  <form class="sheet" id="form" role="dialog" aria-modal="true" aria-labelledby="sheet-title" novalidate>
+    <h2 id="sheet-title">Producto</h2>
+    <div class="field"><label for="f-producto">Producto</label><input id="f-producto" autocomplete="off" required></div>
+    <div class="field"><label for="f-marca">Marca</label><input id="f-marca" autocomplete="off"></div>
+    <div class="two">
+      <div class="field"><label for="f-precio">Precio (Q)</label><input id="f-precio" autocomplete="off"></div>
+      <div class="field"><label for="f-caja">Precio de caja (Q)</label><input id="f-caja" autocomplete="off"></div>
+    </div>
+    <div class="field" style="margin-top:-6px"><span class="hint">Deja la caja vacía si no tiene. Para varias unidades por un mismo precio escribe 8*1.00 (8 por Q1.00).</span></div>
+    <div class="field"><label for="f-categoria">Categoría</label><input id="f-categoria" list="cats" autocomplete="off"><datalist id="cats"></datalist></div>
+    <p class="err" id="err" role="alert"></p>
+    <div class="actions">
+      <button class="btn primary" id="save" type="submit">Guardar</button>
+      <button class="btn" id="cancel" type="button">Cancelar</button>
+      <button class="btn danger" id="del" type="button">Eliminar</button>
+    </div>
+  </form>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const els = {q:$('q'), clear:$('clear'), chips:$('chips'), count:$('count'), list:$('list'), more:$('more'), notice:$('notice'),
+    add:$('add'), status:$('status'), statusText:$('status-text'), exp:$('export-btn'), overlay:$('overlay'), form:$('form'),
+    title:$('sheet-title'), fp:$('f-producto'), fm:$('f-marca'), fpr:$('f-precio'), fc:$('f-caja'), fcat:$('f-categoria'),
+    cats:$('cats'), menu:$('menu'), settings:$('settings'), url:$('s-url'), key:$('s-key'), sset:$('s-save'), sclose:$('s-close'), imp:$('imp'), file:$('file'), err:$('err'), save:$('save'), cancel:$('cancel'), del:$('del'), toast:$('toast')};
+
+  let items = [];            // productos guardados
+  let loaded = false;        // llegó al menos una lectura real
+  const readOnly = false;
+  let category = '';         // categoría elegida
+  let limit = 60;
+  let editing = null;        // id que se edita, o 'new'
+  let confirmDelete = false;
+  let saving = false;
+
+  /* ---------- texto: acentos, plurales y errores comunes de ortografía ---------- */
+  const plain = s => Array.from(String(s || '')).map(c => c.normalize('NFD')[0].toLowerCase()).join('');
+  const key = w => {
+    let k = plain(w).replace(/ch/g, 'X').replace(/qu(?=[ei])/g, 'k').replace(/c(?=[ei])/g, 's')
+      .replace(/c/g, 'k').replace(/[zs]/g, 's').replace(/v/g, 'b').replace(/ll/g, 'y').replace(/(.)\1+/g, '$1');
+    return k;
+  };
+  const stem = t => t.length >= 5 && t.endsWith('ces') ? t.slice(0, -3) + 'z' : (t.length >= 5 && t.endsWith('es')) ? t.slice(0, -2) : (t.length >= 4 && t.endsWith('s')) ? t.slice(0, -1) : t;
+  const tokensOf = q => plain(q).split(/[^a-z0-9ñ.*]+/).filter(Boolean);
+
+  function hay(it) {
+    if (!it._k) {
+      const name = [it.producto, it.marca, it.categoria].map(x => x || '').join(' ');
+      it._p = plain(name);
+      it._k = name.split(/\s+/).map(key).join(' ');
+      it._nameWords = (it.producto || '').split(/\s+/).map(key);
+    }
+    return it;
+  }
+
+  function score(it, toks) {
+    hay(it);
+    let total = 0;
+    for (const t of toks) {
+      const st = stem(t), kt = key(st);
+      if (!kt) continue;
+      const i = it._k.indexOf(kt);
+      if (i < 0) return -1;
+      let s = 1;
+      if (it._p.includes(st)) s += 4;
+      if (it._nameWords.some(w => w.startsWith(kt))) s += 3;
+      else if (it._k.split(' ').some(w => w.startsWith(kt))) s += 2;
+      total += s;
+    }
+    return total;
+  }
+
+  const num = p => { const m = String(p || '').match(/^(\d+)\*([\d.]+)$/); if (m) return parseFloat(m[2]) / parseInt(m[1], 10); const n = parseFloat(p); return isNaN(n) ? 1e9 : n; };
+
+  function search() {
+    const toks = tokensOf(els.q.value);
+    let pool = category ? items.filter(i => i.categoria === category) : items;
+    if (!toks.length) {
+      if (!category) return null;
+      return pool.slice().sort((a, b) => num(a.precio) - num(b.precio) || (a.producto || '').localeCompare(b.producto || '', 'es'));
+    }
+    const out = [];
+    for (const it of pool) { const s = score(it, toks); if (s >= 0) out.push([s, it]); }
+    out.sort((a, b) => b[0] - a[0] || num(a[1].precio) - num(b[1].precio) || (a[1].producto || '').localeCompare(b[1].producto || '', 'es'));
+    return out.map(x => x[1]);
+  }
+
+  /* ---------- pantalla ---------- */
+  function fmtMoney(p) {
+    const m = String(p).match(/^(\d+)\*([\d.]+)$/);
+    return m ? m[1] + ' por Q' + m[2] : 'Q' + p;
+  }
+
+  function highlight(node, text, toks) {
+    const p = plain(text), ranges = [];
+    for (const t of toks) {
+      const variants = [t, stem(t)];
+      for (const v of variants) {
+        if (!v) continue;
+        let i = p.indexOf(v);
+        if (i >= 0) { ranges.push([i, i + v.length]); break; }
+      }
+    }
+    if (!ranges.length) { node.textContent = text; return; }
+    ranges.sort((a, b) => a[0] - b[0]);
+    const merged = [];
+    for (const r of ranges) { const l = merged[merged.length - 1]; if (l && r[0] <= l[1]) l[1] = Math.max(l[1], r[1]); else merged.push(r.slice()); }
+    const chars = Array.from(text);
+    let pos = 0;
+    node.textContent = '';
+    for (const [a, b] of merged) {
+      if (a > pos) node.append(chars.slice(pos, a).join(''));
+      const m = document.createElement('mark'); m.textContent = chars.slice(a, b).join(''); node.append(m);
+      pos = b;
+    }
+    if (pos < chars.length) node.append(chars.slice(pos).join(''));
+  }
+
+  function renderChips() {
+    const cats = [...new Set(items.map(i => i.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+    els.chips.textContent = '';
+    const mk = (label, val) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = label;
+      b.setAttribute('aria-pressed', String(category === val));
+      b.addEventListener('click', () => { category = (category === val) ? '' : val; limit = 60; renderChips(); renderList(); });
+      els.chips.append(b);
+    };
+    mk('Todas', '');
+    cats.forEach(c => mk(c, c));
+    els.cats.textContent = '';
+    cats.forEach(c => { const o = document.createElement('option'); o.value = c; els.cats.append(o); });
+  }
+
+  function renderList() {
+    els.clear.hidden = !els.q.value;
+    els.list.textContent = '';
+    els.more.hidden = true;
+    if (!loaded) { els.count.textContent = ''; return; }
+    const res = search();
+    const toks = tokensOf(els.q.value);
+    if (res === null) {
+      els.count.textContent = items.length + ' productos guardados';
+      const d = document.createElement('li'); d.className = 'empty';
+      d.innerHTML = '<strong>Escribe en el buscador</strong><br>Las sugerencias aparecen mientras escribes. También puedes elegir una categoría arriba.';
+      els.list.append(d); return;
+    }
+    els.count.textContent = res.length === 1 ? '1 resultado' : res.length + ' resultados';
+    if (!res.length) {
+      const d = document.createElement('li'); d.className = 'empty';
+      d.innerHTML = '<strong>No hay coincidencias</strong><br>Prueba con menos letras o revisa la ortografía.';
+      els.list.append(d); return;
+    }
+    const frag = document.createDocumentFragment();
+    res.slice(0, limit).forEach(it => {
+      const li = document.createElement('li');
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'row';
+      b.setAttribute('aria-label', 'Editar ' + (it.producto || ''));
+      const info = document.createElement('div'); info.className = 'info';
+      const n = document.createElement('div'); n.className = 'name'; highlight(n, it.producto || '', toks);
+      const m = document.createElement('div'); m.className = 'meta';
+      if (it.marca) { highlight(m, it.marca, toks); }
+      else { const s = document.createElement('span'); s.className = 'nobrand'; s.textContent = 'Sin marca'; m.append(s); }
+      if (it.categoria) m.append(' · ' + it.categoria);
+      info.append(n, m);
+      const pr = document.createElement('div'); pr.className = 'price';
+      const main = document.createElement('div'); main.className = 'main';
+      if (it.precio) main.textContent = fmtMoney(it.precio); else { main.textContent = 'Sin precio'; main.classList.add('none'); }
+      pr.append(main);
+      if (it.caja) { const bx = document.createElement('div'); bx.className = 'box'; bx.textContent = 'Caja Q' + it.caja; pr.append(bx); }
+      b.append(info, pr);
+      b.addEventListener('click', () => openEditor(it.id));
+      li.append(b); frag.append(li);
+    });
+    els.list.append(frag);
+    if (res.length > limit) { els.more.hidden = false; els.more.textContent = 'Mostrar más (' + (res.length - limit) + ' restantes)'; }
+  }
+
+  function setStatus(kind, text) {
+    els.status.className = 'status ' + kind; els.statusText.textContent = text;
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    els.toast.textContent = msg; els.toast.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { els.toast.hidden = true; }, 3500);
+  }
+
+  /* ---------- editor ---------- */
+  function openEditor(id) {
+    if (readOnly) { toast('Solo puedes consultar precios. Pide permiso de edición.'); return; }
+    editing = id; confirmDelete = false; els.err.textContent = '';
+    const it = id === 'new' ? { producto: els.q.value.trim(), marca: '', precio: '', caja: '', categoria: category } : items.find(x => x.id === id);
+    if (!it) return;
+    els.title.textContent = id === 'new' ? 'Agregar producto' : 'Editar producto';
+    els.fp.value = it.producto || ''; els.fm.value = it.marca || ''; els.fpr.value = it.precio || '';
+    els.fc.value = it.caja || ''; els.fcat.value = it.categoria || '';
+    els.del.hidden = id === 'new'; els.del.textContent = 'Eliminar'; els.del.classList.remove('confirm');
+    els.overlay.hidden = false;
+    setTimeout(() => (id === 'new' && els.fp.value ? els.fpr : els.fp).focus(), 30);
+  }
+  function closeEditor() { els.overlay.hidden = true; editing = null; confirmDelete = false; }
+
+  const moneyRe = /^\d+(\.\d{1,2})?$/, multiRe = /^\d+\*\d+(\.\d{1,2})?$/;
+  function cleanMoney(v, allowMulti) {
+    v = v.trim().replace(/^Q\s*/i, '').replace(',', '.').replace(/\s+/g, '');
+    if (!v) return '';
+    if (moneyRe.test(v)) return parseFloat(v).toFixed(2);
+    if (allowMulti && multiRe.test(v)) { const [a, b] = v.split('*'); return a + '*' + parseFloat(b).toFixed(2); }
+    return null;
+  }
+
+  async function saveItem(e) {
+    e.preventDefault();
+    if (saving) return;
+    const producto = els.fp.value.trim();
+    if (!producto) { els.err.textContent = 'Escribe el nombre del producto.'; els.fp.focus(); return; }
+    const precio = cleanMoney(els.fpr.value, true), caja = cleanMoney(els.fc.value, false);
+    if (precio === null) { els.err.textContent = 'Revisa el precio. Ejemplos: 2.50 o 8*1.00'; els.fpr.focus(); return; }
+    if (caja === null) { els.err.textContent = 'Revisa el precio de caja. Ejemplo: 10.00'; els.fc.focus(); return; }
+    const id = editing === 'new' ? 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) : editing;
+    const data = { id, producto, marca: els.fm.value.trim(), precio, caja, categoria: els.fcat.value.trim(), actualizado: Date.now() };
+    saving = true; els.save.disabled = true; els.save.textContent = 'Guardando…';
+    try {
+      commit([{ tipo:'guardar', item:data }]);
+      const wasNew = editing === 'new';
+      closeEditor(); toast(wasNew ? 'Producto agregado' : 'Cambios guardados');
+    } catch (err) {
+      els.err.textContent = 'No se pudo guardar. El teléfono no tiene espacio para guardar.';
+    } finally { saving = false; els.save.disabled = false; els.save.textContent = 'Guardar'; }
+  }
+
+  async function deleteItem() {
+    if (editing === 'new') return;
+    if (!confirmDelete) { confirmDelete = true; els.del.textContent = '¿Seguro? Toca otra vez'; els.del.classList.add('confirm'); return; }
+    els.del.disabled = true;
+    try { commit([{ tipo:'borrar', id:editing }]); closeEditor(); toast('Producto eliminado'); }
+    catch (err) { els.err.textContent = 'No se pudo eliminar. Revisa tu conexión o tus permisos.'; }
+    finally { els.del.disabled = false; }
+  }
+
+  /* ---------- copia CSV ---------- */
+  async function exportCsv() {
+        const esc = v => '"' + String(v || '').replace(/"/g, '""') + '"';
+    const rows = [['Categoría', 'Producto', 'Marca', 'Precio', 'Precio de caja'].map(esc).join(',')];
+    items.slice().sort((a, b) => (a.categoria || '').localeCompare(b.categoria || '', 'es') || num(a.precio) - num(b.precio))
+      .forEach(i => rows.push([i.categoria, i.producto, i.marca, i.precio, i.caja].map(esc).join(',')));
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob(['\ufeff' + rows.join('\r\n')], { type:'text/csv' }));
+    link.download = 'precios-libreria.csv'; link.click();
+  }
+
+  /* ---------- eventos ---------- */
+  els.q.addEventListener('input', () => { limit = 60; renderList(); });
+  els.clear.addEventListener('click', () => { els.q.value = ''; renderList(); els.q.focus(); });
+  els.more.addEventListener('click', () => { limit += 60; renderList(); });
+  els.add.addEventListener('click', () => openEditor('new'));
+  els.form.addEventListener('submit', saveItem);
+  els.cancel.addEventListener('click', closeEditor);
+  els.del.addEventListener('click', deleteItem);
+  els.exp.addEventListener('click', exportCsv);
+  els.overlay.addEventListener('click', e => { if (e.target === els.overlay) closeEditor(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !els.overlay.hidden) closeEditor(); });
+
+  /* ---------- datos en el aparato y sincronización ---------- */
+  const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+  const write = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  let queue = read('pendientes', []), cfg = read('config', {}), syncing = false;
+
+  const apply = (list, ops) => {
+    const map = new Map(list.map(i => [i.id, i]));
+    ops.forEach(o => o.tipo === 'borrar' ? map.delete(o.id) : map.set(o.item.id, o.item));
+    return [...map.values()];
+  };
+  function refresh() {
+    if (category && !items.some(i => i.categoria === category)) category = '';
+    renderChips(); renderList();
+    els.notice.textContent = items.length ? '' : 'La lista está vacía. Entra en Ajustes para cargar tu CSV o conectar Google, o toca “+ Agregar producto”.';
+  }
+  function state() {
+    if (!cfg.url) setStatus('', 'Solo en este aparato');
+    else if (queue.length) setStatus('', queue.length + ' por subir');
+    else setStatus('ok', 'Sincronizado');
+  }
+  function commit(ops) {
+    const next = apply(items, ops), pend = queue.concat(ops);
+    write('productos', next.map(({ _k, _p, _nameWords, ...i }) => i));
+    write('pendientes', pend);
+    items = next; queue = pend; refresh(); state(); sync();
+  }
+  async function sync(loud) {
+    if (syncing || !cfg.url) return;
+    if (!navigator.onLine) { setStatus('bad', queue.length ? 'Sin internet, ' + queue.length + ' por subir' : 'Sin internet'); return; }
+    syncing = true; setStatus('', 'Sincronizando…');
+    const sent = queue.length;
+    try {
+      const r = await fetch(cfg.url, { method:'POST', body: JSON.stringify({ clave: cfg.key, ops: queue.slice(0, sent) }) });
+      const data = await r.json();
+      if (!data.ok) throw new Error(data.error);
+      queue = queue.slice(sent);
+      items = apply(data.productos, queue);
+      write('productos', items); write('pendientes', queue);
+      refresh(); state(); if (loud) toast('Sincronizado con Google');
+    } catch (e) {
+      setStatus('bad', 'No se sincronizó');
+      if (loud) toast('No se pudo conectar. Revisa el enlace y la clave.');
+    } finally { syncing = false; }
+    if (sent && queue.length && els.status.className.includes('bad') === false) sync();
+  }
+
+  function parseCsv(text) {
+    text = text.replace(/^\ufeff/, '');
+    const first = text.split('\n')[0], sep = first.split(';').length > first.split(',').length ? ';' : ',';
+    const rows = [[]]; let cell = '', quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) { if (c === '"') { if (text[i+1] === '"') { cell += '"'; i++; } else quoted = false; } else cell += c; }
+      else if (c === '"') quoted = true;
+      else if (c === sep) { rows.at(-1).push(cell); cell = ''; }
+      else if (c === '\n') { rows.at(-1).push(cell.replace(/\r$/, '')); cell = ''; rows.push([]); }
+      else cell += c;
+    }
+    if (cell || rows.at(-1).length) rows.at(-1).push(cell.replace(/\r$/, ''));
+    return rows.filter(r => r.some(x => x.trim()));
+  }
+  const hash = t => { let h = 5381; for (const c of t) h = (h * 33 + c.codePointAt(0)) >>> 0; return 'c' + h.toString(36); };
+  async function importCsv() {
+    const f = els.file.files[0]; if (!f) return;
+    const rows = parseCsv(await f.text()); rows.shift();
+    const ops = rows.filter(r => (r[1] || '').trim()).map(r => {
+      const [categoria = '', producto = '', marca = '', precio = '', caja = ''] = r.map(x => x.trim());
+      return { tipo:'guardar', item:{ id: hash([categoria, producto, marca, precio, caja].join('|')), categoria, producto, marca, precio, caja } };
+    });
+    els.file.value = '';
+    if (!ops.length) { toast('No se encontraron productos en ese archivo.'); return; }
+    commit(ops); els.settings.hidden = true; toast(ops.length + ' filas cargadas');
+  }
+
+  els.menu.addEventListener('click', () => { els.url.value = cfg.url || ''; els.key.value = cfg.key || ''; els.settings.hidden = false; });
+  els.sclose.addEventListener('click', () => { els.settings.hidden = true; });
+  els.sset.addEventListener('click', () => {
+    const url = els.url.value.trim();
+    if (url && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) { toast('El enlace debe empezar con https://script.google.com y terminar en /exec'); return; }
+    cfg = { url, key: els.key.value.trim() }; write('config', cfg); els.settings.hidden = true; state(); sync(true);
+  });
+  els.imp.addEventListener('click', () => els.file.click());
+  els.file.addEventListener('change', importCsv);
+  window.addEventListener('online', () => sync());
+  window.addEventListener('offline', () => sync());
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+
+  items = read('productos', []); loaded = true; els.add.hidden = false;
+  refresh(); state(); sync();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+  if (navigator.storage?.persist) navigator.storage.persist();
+})();
+</script>
+</body>
+</html>
